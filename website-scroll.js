@@ -1,86 +1,133 @@
-(() => {
-  const MARKER = "website-scroll-preview";
-  const PIXELS_PER_SECOND = 180;
+/* =========================================================
+   Hover-to-scroll website screenshots
+   Squarespace 7.1 / Fluid Engine — Madrone Creative
+   Any image whose FILE NAME contains "website-scroll" becomes a
+   preview window that scrolls the full screenshot on hover.
+   ========================================================= */
+(function () {
+  'use strict';
 
-  function hasMarker(image) {
-    const attributes = ["data-image", "data-src", "src", "srcset"];
+  /* ---- Settings ---- */
+  var KEYWORD      = 'website-scroll'; // text that must be in the image file name
+  var SPEED        = 350;              // scroll speed in pixels per second
+  var MIN_DURATION = 2;                // seconds
+  var MAX_DURATION = 18;               // seconds
+  var IMG_FORMAT   = '2500w';          // Squarespace CDN size to load (keeps text crisp)
 
-    return attributes.some((name) =>
-      (image.getAttribute(name) || "").toLowerCase().includes(MARKER)
-    );
+  var SELECTOR = [
+    'img[src*="' + KEYWORD + '"]',
+    'img[data-src*="' + KEYWORD + '"]',
+    'img[data-image*="' + KEYWORD + '"]',
+    'img[srcset*="' + KEYWORD + '"]'
+  ].join(',');
+
+  var canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+
+  function getSrc(img) {
+    return img.getAttribute('data-src') ||
+           img.getAttribute('data-image') ||
+           img.currentSrc || img.src || '';
   }
 
-  function setUpImage(image) {
-    if (image.dataset.websiteScrollReady || !hasMarker(image)) return;
+  // Ask Squarespace's CDN for a large version instead of the small lazy-load one
+  function fullRes(url) {
+    if (!/squarespace-cdn\.com|static1\.squarespace\.com/.test(url)) return url;
+    return url.split('?')[0] + '?format=' + IMG_FORMAT;
+  }
 
-    const frame =
-      image.closest(".fluid-image-container") || image.parentElement;
+  // The element our scroll window sits inside
+  function findHost(img) {
+    return img.closest('.sqs-block-content') ||
+           img.closest('.ProductItem-gallery-slides-item') ||
+           img.closest('.product-gallery-slides-item') ||
+           img.closest('figure') ||
+           img.parentElement;
+  }
 
-    if (!frame) return;
+  function build(img) {
+    if (img.dataset.wssDone || img.closest('.wss-viewport')) return;
+    img.dataset.wssDone = '1';
 
-    image.dataset.websiteScrollReady = "true";
-    image.classList.add("website-scroll-preview-image");
+    var host = findHost(img);
+    if (!host || host.querySelector('.wss-viewport')) return;
+    host.classList.add('wss-host');
 
-    frame.classList.add("website-scroll-preview-frame");
-    frame.tabIndex = 0;
+    var vp = document.createElement('div');
+    vp.className = 'wss-viewport';
+    vp.tabIndex = 0;
+    vp.setAttribute('role', 'img');
+    vp.setAttribute('aria-label', img.alt || 'Website preview. Hover or tap to scroll.');
 
-    function updateMeasurements() {
-      const frameHeight = frame.clientHeight;
-      const imageHeight = image.getBoundingClientRect().height;
-      const distance = Math.max(0, imageHeight - frameHeight);
-      const duration = Math.max(4, distance / PIXELS_PER_SECOND);
+    var shot = document.createElement('img');
+    shot.className = 'wss-img';
+    shot.alt = '';
+    shot.decoding = 'async';
+    shot.src = fullRes(getSrc(img));
 
-      frame.style.setProperty(
-        "--website-scroll-distance",
-        `${-distance}px`
-      );
-      frame.style.setProperty(
-        "--website-scroll-duration",
-        `${duration}s`
-      );
+    vp.appendChild(shot);
+    host.appendChild(vp);
+
+    if (host.clientHeight < 40) host.classList.add('wss-host--ratio');
+
+    function measure() {
+      var dist = Math.max(0, shot.offsetHeight - vp.clientHeight);
+      var dur = Math.min(MAX_DURATION, Math.max(MIN_DURATION, dist / SPEED));
+      vp.style.setProperty('--wss-distance', (-dist) + 'px');
+      vp.style.setProperty('--wss-duration', dur.toFixed(2) + 's');
     }
 
-    if (image.complete) {
-      requestAnimationFrame(updateMeasurements);
+    shot.addEventListener('load', measure);
+    if (shot.complete) measure();
+
+    if ('ResizeObserver' in window) {
+      var ro = new ResizeObserver(measure);
+      ro.observe(vp);
+      ro.observe(shot);
     } else {
-      image.addEventListener("load", updateMeasurements, { once: true });
+      window.addEventListener('resize', measure);
     }
 
-    if ("ResizeObserver" in window) {
-      const observer = new ResizeObserver(updateMeasurements);
-      observer.observe(frame);
-      observer.observe(image);
-    } else {
-      window.addEventListener("resize", updateMeasurements);
-    }
-  }
+    // Phones/tablets: tap to scroll down, tap again to go back up
+    vp.addEventListener('click', function (e) {
+      if (canHover) return;
+      e.preventDefault();
+      vp.classList.toggle('is-scrolling');
+    });
 
-  function scanForImages(root = document) {
-    if (root instanceof HTMLImageElement) {
-      setUpImage(root);
-    }
-
-    root.querySelectorAll?.("img").forEach(setUpImage);
-  }
-
-  function start() {
-    scanForImages();
-
-    new MutationObserver((changes) => {
-      changes.forEach((change) => {
-        change.addedNodes.forEach((node) => {
-          if (node instanceof Element) scanForImages(node);
-        });
-      });
-    }).observe(document.body, {
-      childList: true,
-      subtree: true
+    // Keyboard: Enter or Space toggles
+    vp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        vp.classList.toggle('is-scrolling');
+      }
     });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start, { once: true });
+  function scan() {
+    var imgs = document.querySelectorAll(SELECTOR);
+    for (var i = 0; i < imgs.length; i++) build(imgs[i]);
+  }
+
+  // Squarespace loads images lazily and re-renders sections, so keep watching
+  var timer;
+  function scheduleScan() {
+    clearTimeout(timer);
+    timer = setTimeout(scan, 100);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
   } else {
-    start();
+    scan();
+  }
+  window.addEventListener('load', scan);
+
+  if ('MutationObserver' in window) {
+    new MutationObserver(scheduleScan).observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['src', 'data-src', 'srcset']
+    });
   }
 })();
