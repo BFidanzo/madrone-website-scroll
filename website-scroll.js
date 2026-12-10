@@ -1,17 +1,17 @@
 /* =========================================================
-   Hover-to-scroll website screenshots
+   Hover-to-scroll long images
    Squarespace 7.1 / Fluid Engine — Madrone Creative
-   Any image whose FILE NAME contains "website-scroll" becomes a
+   Any image whose FILE NAME contains "scrolling-image" becomes a
    preview window that scrolls the full screenshot on hover.
    ========================================================= */
 (function () {
   'use strict';
 
   /* ---- Settings ---- */
-  var KEYWORD      = 'website-scroll'; // text that must be in the image file name
-  var SPEED        = 150;   // lower number = slower scroll
-  var MAX_DURATION = 40;    // longest a scroll can take, in seconds
-  var MAX_DURATION = 18;               // seconds
+  var KEYWORD      = 'scrolling-image'; // text that must be in the image file name
+  var SPEED        = 150;              // scroll speed in pixels per second (lower = slower)
+  var MIN_DURATION = 2;                // seconds
+  var MAX_DURATION = 40;              // longest one scroll can take, in seconds
   var IMG_FORMAT   = '2500w';          // Squarespace CDN size to load (keeps text crisp)
 
   var SELECTOR = [
@@ -56,7 +56,7 @@
     vp.className = 'wss-viewport';
     vp.tabIndex = 0;
     vp.setAttribute('role', 'img');
-    vp.setAttribute('aria-label', img.alt || 'Website preview. Hover or tap to scroll.');
+    vp.setAttribute('aria-label', img.alt || 'Scrolling image. Hover or tap to scroll.');
 
     var shot = document.createElement('img');
     shot.className = 'wss-img';
