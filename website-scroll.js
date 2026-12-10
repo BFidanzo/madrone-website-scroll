@@ -1,53 +1,78 @@
 (() => {
-  const linkSelector = 'a[href="#website-scroll"]';
-  const pixelsPerSecond = 45;
+  const MARKER = "website-scroll-preview";
+  const PIXELS_PER_SECOND = 180;
 
-  function setUpFrame(link) {
-    if (link.dataset.websiteScrollReady) return;
+  function hasMarker(image) {
+    const attributes = ["data-image", "data-src", "src", "srcset"];
 
-    const image = link.querySelector("img");
-    if (!image) return;
+    return attributes.some((name) =>
+      (image.getAttribute(name) || "").toLowerCase().includes(MARKER)
+    );
+  }
 
-    link.dataset.websiteScrollReady = "true";
-    link.classList.add("website-scroll-frame");
+  function setUpImage(image) {
+    if (image.dataset.websiteScrollReady || !hasMarker(image)) return;
+
+    const frame =
+      image.closest(".fluid-image-container") || image.parentElement;
+
+    if (!frame) return;
+
+    image.dataset.websiteScrollReady = "true";
+    image.classList.add("website-scroll-preview-image");
+
+    frame.classList.add("website-scroll-preview-frame");
+    frame.tabIndex = 0;
 
     function updateMeasurements() {
-      const frameHeight = link.clientHeight;
+      const frameHeight = frame.clientHeight;
       const imageHeight = image.getBoundingClientRect().height;
       const distance = Math.max(0, imageHeight - frameHeight);
-      const duration = Math.max(3, distance / pixelsPerSecond);
+      const duration = Math.max(4, distance / PIXELS_PER_SECOND);
 
-      link.style.setProperty("--scroll-distance", `${-distance}px`);
-      link.style.setProperty("--scroll-duration", `${duration}s`);
+      frame.style.setProperty(
+        "--website-scroll-distance",
+        `${-distance}px`
+      );
+      frame.style.setProperty(
+        "--website-scroll-duration",
+        `${duration}s`
+      );
     }
 
-    // Keep the marker link from jumping to a page anchor.
-    link.addEventListener("click", (event) => event.preventDefault());
-
     if (image.complete) {
-      updateMeasurements();
+      requestAnimationFrame(updateMeasurements);
     } else {
       image.addEventListener("load", updateMeasurements, { once: true });
     }
 
     if ("ResizeObserver" in window) {
-      new ResizeObserver(updateMeasurements).observe(link);
-      new ResizeObserver(updateMeasurements).observe(image);
+      const observer = new ResizeObserver(updateMeasurements);
+      observer.observe(frame);
+      observer.observe(image);
     } else {
       window.addEventListener("resize", updateMeasurements);
     }
   }
 
-  function scanForFrames(root = document) {
-    if (root.matches?.(linkSelector)) setUpFrame(root);
-    root.querySelectorAll?.(linkSelector).forEach(setUpFrame);
+  function scanForImages(root = document) {
+    if (root instanceof HTMLImageElement) {
+      setUpImage(root);
+    }
+
+    root.querySelectorAll?.("img").forEach(setUpImage);
   }
 
   function start() {
-    scanForFrames();
+    scanForImages();
 
-    // Squarespace can load or replace page content after the initial page load.
-    new MutationObserver(() => scanForFrames()).observe(document.body, {
+    new MutationObserver((changes) => {
+      changes.forEach((change) => {
+        change.addedNodes.forEach((node) => {
+          if (node instanceof Element) scanForImages(node);
+        });
+      });
+    }).observe(document.body, {
       childList: true,
       subtree: true
     });
