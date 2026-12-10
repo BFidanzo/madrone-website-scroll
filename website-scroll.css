@@ -1,0 +1,33 @@
+a.website-scroll-frame {
+  display: block !important;
+  position: relative !important;
+  overflow: hidden !important;
+  aspect-ratio: 4 / 3;
+  cursor: default;
+}
+
+a.website-scroll-frame img {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  max-width: none !important;
+  transition: transform var(--scroll-duration, 12s) linear;
+  will-change: transform;
+}
+
+a.website-scroll-frame:hover img,
+a.website-scroll-frame:focus-visible img {
+  transform: translateY(var(--scroll-distance, 0px));
+}
+
+@media (hover: none) {
+  a.website-scroll-frame {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  a.website-scroll-frame img {
+    transition: none;
+    transform: none !important;
+  }
+}
