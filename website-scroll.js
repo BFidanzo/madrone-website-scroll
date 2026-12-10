@@ -9,8 +9,8 @@
 
   /* ---- Settings ---- */
   var KEYWORD      = 'website-scroll'; // text that must be in the image file name
-  var SPEED        = 350;              // scroll speed in pixels per second
-  var MIN_DURATION = 2;                // seconds
+  var SPEED        = 150;   // lower number = slower scroll
+  var MAX_DURATION = 40;    // longest a scroll can take, in seconds
   var MAX_DURATION = 18;               // seconds
   var IMG_FORMAT   = '2500w';          // Squarespace CDN size to load (keeps text crisp)
 
