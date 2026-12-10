@@ -1,7 +1,7 @@
 /* =========================================================
-   Hover-to-scroll website screenshots
+   Hover-to-scroll long images
    Squarespace 7.1 / Fluid Engine — Madrone Creative
-   Works with any image whose FILE NAME contains "website-scroll"
+   Works with any image whose FILE NAME contains "scrolling-image"
    ========================================================= */
 
 :root {
@@ -71,9 +71,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wss-viewport img.wss-img { transition-duration: 0s !important; }
-}
-
-/* Scroll the tall screenshot upward while the frame is hovered */
-.website-scroll-preview-frame:hover .website-scroll-preview-image {
-  transform: translateY(var(--website-scroll-distance, 0px));
 }
