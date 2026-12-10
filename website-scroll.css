@@ -38,3 +38,16 @@
     transition: none !important;
   }
 }
+
+.website-scroll-preview-frame {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.website-scroll-preview-frame .website-scroll-preview-image {
+  width: 100% !important;
+  height: auto !important;
+  max-width: none !important;
+  object-fit: initial !important;
+  object-position: top center !important;
+}
